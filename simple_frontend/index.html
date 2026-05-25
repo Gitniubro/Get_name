@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>get_name - 古诗文起名</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Noto Serif SC', 'SimSun', 'STSong', serif;
+  background: #F5F0E8;
+  color: #3D3D3D;
+  min-height: 100vh;
+}
+.container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+header { text-align: center; margin-bottom: 24px; }
+header h1 {
+  font-size: 2rem; font-weight: bold; color: #7A8B4F;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+header p { color: #8a8a8a; font-size: 0.85rem; margin-top: 4px; }
+
+.panel {
+  background: rgba(255,255,255,0.5);
+  border: 1px solid #E0D8CC;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.form-row {
+  display: flex; flex-wrap: wrap; gap: 16px;
+  align-items: flex-end; justify-content: center;
+}
+.form-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.form-group label { font-size: 0.75rem; color: #8a8a8a; }
+.form-group input, .form-group select {
+  padding: 6px 10px; border: 1px solid #E0D8CC; border-radius: 8px;
+  background: rgba(255,255,255,0.7); font-size: 0.9rem;
+  font-family: inherit; text-align: center;
+}
+.btn {
+  padding: 8px 24px; border: none; border-radius: 24px;
+  background: #8B9D5E; color: #fff; font-size: 1rem;
+  font-family: inherit; font-weight: bold; cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:hover { background: #7A8B4F; transform: scale(1.03); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.db-tags {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: center; margin-top: 12px;
+}
+.db-tag {
+  padding: 4px 12px; border-radius: 16px; border: 1px solid #E0D8CC;
+  background: rgba(255,255,255,0.6); font-size: 0.8rem; cursor: pointer;
+  transition: all 0.2s;
+}
+.db-tag.active { background: #8B9D5E; color: #fff; border-color: #8B9D5E; }
+.db-tag:hover:not(.active) { border-color: #8B9D5E; }
+
+.advanced { margin-top: 12px; text-align: center; }
+.advanced-toggle {
+  font-size: 0.8rem; color: #8a8a8a; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.advanced-toggle:hover { color: #7A8B4F; }
+.advanced-panel {
+  display: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px; margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid rgba(224,216,204,0.5);
+}
+.advanced-panel.open { display: grid; }
+
+.toolbar {
+  display: flex; justify-content: center; gap: 12px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.toolbar-btn {
+  padding: 6px 16px; border-radius: 20px; border: 1px solid #E0D8CC;
+  background: rgba(255,255,255,0.6); font-size: 0.8rem;
+  font-family: inherit; cursor: pointer; transition: all 0.2s;
+}
+.toolbar-btn.active { background: #8B9D5E; color: #fff; border-color: #8B9D5E; }
+.toolbar-btn:hover:not(.active) { border-color: #8B9D5E; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: #FAF7F2; border: 1px solid #E0D8CC; border-radius: 12px;
+  padding: 20px; position: relative; transition: all 0.3s;
+  animation: fadeInUp 0.4s ease-out both;
+}
+.card:hover { border-color: #8B9D5E; }
+.card .fav-btn {
+  position: absolute; top: 10px; right: 10px;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: none; background: transparent; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.card .fav-btn:hover { background: rgba(139,157,94,0.1); }
+.card .fav-btn svg { width: 18px; height: 18px; }
+.card .fav-btn .heart { fill: none; stroke: #ccc; stroke-width: 2; }
+.card .fav-btn.active .heart { fill: #8B9D5E; stroke: #8B9D5E; }
+
+.card h3 {
+  font-size: 1.8rem; text-align: center; margin-bottom: 12px;
+  font-weight: bold;
+}
+.card .sentence {
+  text-align: center; font-size: 1rem; line-height: 1.8;
+  margin-bottom: 12px;
+}
+.card .sentence .hl { color: #7A8B4F; font-weight: bold; }
+.card .meta {
+  text-align: center; font-size: 0.7rem; color: #999;
+  border-top: 1px solid #E0D8CC; padding-top: 8px;
+}
+.card .meta span { color: #8B9D5E; }
+
+.empty {
+  text-align: center; color: #bbb; padding: 60px 0; font-size: 0.9rem;
+}
+
+footer {
+  text-align: center; color: #bbb; font-size: 0.7rem;
+  margin-top: 40px; padding-bottom: 20px;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stats { text-align: center; font-size: 0.75rem; color: #aaa; margin-top: 8px; }
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  header h1 { font-size: 1.5rem; }
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7A8B4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      get_name
+    </h1>
+    <p>翻阅经典，与一个好名字不期而遇</p>
+    <p style="font-size:0.75rem; color:#aaa;">整合诗经 · 楚辞 · 唐诗 · 宋词 · 乐府 · 古诗 · 辞赋</p>
+  </header>
+
+  <div class="panel">
+    <div class="form-row">
+      <div class="form-group">
+        <label>姓氏</label>
+        <input type="text" id="surname" value="王" maxlength="2" style="width:56px; font-size:1.1rem; font-weight:bold;">
+      </div>
+      <div class="form-group">
+        <label>性别</label>
+        <select id="gender">
+          <option value="男">男</option>
+          <option value="女">女</option>
+          <option value="双">双</option>
+          <option value="不限">不限</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>字数</label>
+        <select id="givenLength">
+          <option value="2">双字</option>
+          <option value="1">单字</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>数量</label>
+        <input type="number" id="count" value="50" min="1" max="1000" style="width:64px;">
+      </div>
+      <button class="btn" id="generateBtn" onclick="generate()">起名</button>
+    </div>
+
+    <div class="db-tags" id="dbTags"></div>
+
+    <div class="advanced">
+      <div class="advanced-toggle" onclick="toggleAdvanced()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        高级选项
+        <span id="advArrow">▼</span>
+      </div>
+      <div class="advanced-panel" id="advancedPanel">
+        <div class="form-group" style="align-items:flex-start;">
+          <label>禁用字</label>
+          <input type="text" id="excluded" placeholder="输入要禁用的字" style="width:100%;">
+        </div>
+        <div class="form-group" style="align-items:flex-start;">
+          <label>笔画范围</label>
+          <div style="display:flex; gap:6px;">
+            <input type="number" id="strokeMin" value="0" min="0" max="200" style="width:56px;">
+            <span style="color:#aaa; padding-top:6px;">-</span>
+            <input type="number" id="strokeMax" value="200" min="0" max="200" style="width:56px;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar" id="toolbar" style="display:none;">
+    <button class="toolbar-btn active" onclick="showAll()">全部结果</button>
+    <button class="toolbar-btn" onclick="showFavorites()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      收藏 (<span id="favCount">0</span>)
+    </button>
+    <button class="toolbar-btn" onclick="exportFavorites()">导出收藏</button>
+    <button class="toolbar-btn" onclick="clearFavorites()">清空收藏</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">点击「起名」开始生成</div>
+
+  <footer>
+    <p>© <span id="year"></span> get_name | 整合 gushi_namer + get_chinese_name + poetic-chinese-names</p>
+  </footer>
+</div>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+let names = [];
+let favorites = new Set(JSON.parse(localStorage.getItem('get_name_favs') || '[]'));
+let showingFavorites = false;
+let databases = ['all'];
+
+const DB_GROUPS = {
+  all: '全部',
+  gcn_sj: '诗经(精)', gcn_ts: '唐诗(精)',
+  gsn_sj: '诗经', gsn_cc: '楚辞', gsn_ts: '唐诗',
+  gsn_sc: '宋词', gsn_yf: '乐府', gsn_gs: '古诗', gsn_cf: '辞赋'
+};
+
+function renderDbTags() {
+  const container = document.getElementById('dbTags');
+  container.innerHTML = Object.entries(DB_GROUPS).map(([code, label]) => {
+    const active = databases.includes(code) || (databases.includes('all') && code !== 'all');
+    return `<span class="db-tag ${active ? 'active' : ''}" onclick="toggleDb('${code}')">${label}</span>`;
+  }).join('');
+}
+
+function toggleDb(code) {
+  if (code === 'all') { databases = ['all']; }
+  else {
+    databases = databases.filter(c => c !== 'all');
+    if (databases.includes(code)) databases = databases.filter(c => c !== code);
+    else databases.push(code);
+    if (databases.length === 0) databases = ['all'];
+  }
+  renderDbTags();
+}
+
+function toggleAdvanced() {
+  const panel = document.getElementById('advancedPanel');
+  const arrow = document.getElementById('advArrow');
+  panel.classList.toggle('open');
+  arrow.textContent = panel.classList.contains('open') ? '▲' : '▼';
+}
+
+function highlight(sentence, name) {
+  const chars = name.split('');
+  return sentence.split('').map(ch => chars.includes(ch) ? `<span class="hl">${ch}</span>` : ch).join('');
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const toolbar = document.getElementById('toolbar');
+  const stats = document.getElementById('stats');
+  const favCount = document.getElementById('favCount');
+
+  favCount.textContent = favorites.size;
+
+  if (names.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    toolbar.style.display = 'none';
+    stats.textContent = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  toolbar.style.display = 'flex';
+
+  const display = showingFavorites ? names.filter(n => favorites.has(n.full_name)) : names;
+
+  if (display.length === 0) {
+    grid.innerHTML = showingFavorites
+      ? '<div class="empty">暂无收藏，点击爱心收藏名字</div>'
+      : '';
+    return;
+  }
+
+  grid.innerHTML = display.map((n, i) => `
+    <div class="card" style="animation-delay:${i * 50}ms">
+      <button class="fav-btn ${favorites.has(n.full_name) ? 'active' : ''}" onclick="toggleFav('${n.full_name}')">
+        <svg viewBox="0 0 24 24"><path class="heart" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      </button>
+      <h3>${n.full_name}</h3>
+      <div class="sentence">「${highlight(n.hit_sentence, n.first_name)}」</div>
+      <div class="meta">
+        ${n.dynasty ? `<span>[${n.dynasty}]</span> ` : ''}${n.author || ''}<br>
+        《${n.title}》 • ${n.book}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleFav(fullName) {
+  if (favorites.has(fullName)) favorites.delete(fullName);
+  else favorites.add(fullName);
+  localStorage.setItem('get_name_favs', JSON.stringify([...favorites]));
+  render();
+}
+
+function showAll() {
+  showingFavorites = false;
+  document.querySelectorAll('.toolbar-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  render();
+}
+
+function showFavorites() {
+  showingFavorites = true;
+  document.querySelectorAll('.toolbar-btn').forEach((b, i) => b.classList.toggle('active', i === 1));
+  render();
+}
+
+function exportFavorites() {
+  const favs = names.filter(n => favorites.has(n.full_name));
+  if (favs.length === 0) { alert('没有可导出的收藏'); return; }
+  const blob = new Blob([JSON.stringify(favs, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `favorites_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearFavorites() {
+  if (!confirm('确定清空所有收藏吗？')) return;
+  favorites.clear();
+  localStorage.setItem('get_name_favs', '[]');
+  render();
+}
+
+async function generate() {
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+
+  try {
+    const params = {
+      surname: document.getElementById('surname').value.trim() || '王',
+      gender: document.getElementById('gender').value,
+      given_length: parseInt(document.getElementById('givenLength').value),
+      count: parseInt(document.getElementById('count').value),
+      databases: databases,
+      excluded: document.getElementById('excluded').value,
+      stroke_min: parseInt(document.getElementById('strokeMin').value) || 0,
+      stroke_max: parseInt(document.getElementById('strokeMax').value) || 200,
+      banned_pinyin: [],
+      bad_initials: []
+    };
+
+    const res = await fetch('/names/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    });
+
+    if (!res.ok) throw new Error('API 错误: ' + res.status);
+    const data = await res.json();
+    names = data.candidates || [];
+
+    const stats = document.getElementById('stats');
+    stats.textContent = `生成 ${data.total_generated || 0} 条，输出 ${data.total_after_rank || 0} 条`;
+
+    showingFavorites = false;
+    document.querySelectorAll('.toolbar-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+    render();
+  } catch (e) {
+    alert('生成失败: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '起名';
+  }
+}
+
+renderDbTags();
+</script>
+</body>
+</html>
